@@ -1,1 +1,90 @@
-# mainframe-transaktionspruefung
+# Mainframe-Praxisprojekt: Transaktionen prüfen und Ablehnungen bearbeiten
+
+Übungsprojekt aus Sicht des **Application Supports**: Ein COBOL-Batchjob endet mit `CC 0004`, weil Transaktionen abgelehnt wurden. Was ist passiert, wer muss informiert werden, und darf der Job neu gestartet werden?
+
+**Technik:** COBOL, JCL, z/OS (IBM Z Xplore), VS Code mit Zowe Explorer
+
+## Worum geht es?
+
+Das Programm prüft Kartenzahlungen und nimmt sie an oder lehnt sie ab. Am Ende gleicht es Anzahl und Beträge ab.
+
+```mermaid
+flowchart LR
+    A[KONTEN<br/>Limit und Ablaufdatum] --> P[TRANPRF<br/>Transaktionen prüfen]
+    B[TRANS<br/>neue Transaktionen] --> P
+    P --> C[SYSOUT<br/>Ergebnis und Abgleich]
+    P --> D[ABLEHN<br/>Ablehnungen mit Grund]
+    P -->|nur bei RC 4| E[MELDUNG<br/>Hinweis für den Betrieb]
+```
+
+## Prüfregeln
+
+| Code | Bedeutung |
+|---|---|
+| 100 | Karte ist nicht bekannt |
+| 102 | Limit überschritten (genau am Limit ist erlaubt) |
+| 103 | Karte ist abgelaufen |
+
+| Return Code | Bedeutung |
+|---|---|
+| 0 | Alles angenommen |
+| 4 | Lauf in Ordnung, aber es gibt Ablehnungen zu prüfen |
+| 8 | Der Abgleich stimmt nicht |
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| [`cobol/TRANPRF.cbl`](cobol/TRANPRF.cbl) | Das Prüfprogramm |
+| [`jcl/TRANFEHL.jcl`](jcl/TRANFEHL.jcl) | Job mit fehlerhaften Transaktionen |
+| [`jcl/TRANOK.jcl`](jcl/TRANOK.jcl) | Vergleichslauf ohne Fehler |
+| [`docs/BETRIEB.md`](docs/BETRIEB.md) | Anleitung für den Betrieb, Musterticket und Neustart |
+
+## Ergebnis von `TRANFEHL`
+
+```text
+EINGANG    006      235,01
+ANGENOMMEN 002      150,00
+ABGELEHNT  004       85,01
+ABGLEICH OK
+```
+
+**Liste der Ablehnungen (`ABLEHN`):**
+
+```text
+T002  K009       25,00   GRUND: 100
+T004  K002        0,01   GRUND: 102
+T005  K003       40,00   GRUND:     103
+T006  K004       20,00   GRUND: 102 103
+```
+
+- **T003 und T004:** T003 erreicht genau das Limit von 500,00 und wird angenommen. Danach ist schon 1 Cent zu viel.
+- **T006:** Hier gibt es zwei Gründe. Beide werden angezeigt.
+
+## Tests auf z/OS (IBM Z Xplore)
+
+| Test | Erwartet |
+|---|---|
+| `TRANFEHL` | `CC 0004`, 4 Ablehnungen, Schritt `MELDUNG` läuft |
+| `TRANOK` | `CC 0000`, keine Ablehnung, Schritt `MELDUNG` läuft nicht |
+
+<img src="bilder/tranfehl.png" width="700" alt="TRANFEHL endet mit CC 0004">
+
+<img src="bilder/ablehn.png" width="700" alt="Liste der abgelehnten Transaktionen">
+
+<img src="bilder/tranok.png" width="700" alt="TRANOK endet mit CC 0000">
+
+## Vorbild und Unterschied
+
+Die Regeln stammen aus dem Programm [`CBTRN02C`](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/blob/main/app/cbl/CBTRN02C.cbl) der öffentlichen Demoanwendung AWS CardDemo. Mein Programm ist eine kleine, vereinfachte Version.
+
+**Verbesserung:** Im Original gibt es nur ein Feld für den Ablehnungsgrund. Ist das Limit überschritten **und** die Karte abgelaufen, überschreibt Code 103 den Code 102. Der erste Grund geht verloren. `TRANPRF` speichert beide Gründe.
+
+## Einsatz von KI
+
+Idee, Code und Texte sind mit Unterstützung von KI entstanden. Die Jobs habe ich selbst auf z/OS ausgeführt und die Ergebnisse geprüft. Alle Testdaten sind erfunden.
+
+## Über mich
+
+Nicky Kosasih, fast sechs Jahre Erfahrung im Application Support.
+Weiteres Projekt: [Fehleranalyse in einem COBOL-Batchjob](https://github.com/zukui1984/mainframe-batch-analyse)
