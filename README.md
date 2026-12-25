@@ -63,16 +63,25 @@ T006  K004       20,00   GRUND: 102 103
 
 ## Tests auf z/OS (IBM Z Xplore)
 
-| Test | Erwartet |
+| Test | Ergebnis |
 |---|---|
 | `TRANFEHL` | `CC 0004`, 4 Ablehnungen, Schritt `MELDUNG` läuft |
 | `TRANOK` | `CC 0000`, keine Ablehnung, Schritt `MELDUNG` läuft nicht |
+| `TRANFEHL` mit 1 Cent mehr Limit für K002 | `CC 0004`, nur noch 3 Ablehnungen, T004 wird angenommen |
 
-<img src="bilder/tranfehl.png" width="700" alt="TRANFEHL endet mit CC 0004">
+**1. Programm und Jobs mit der Zowe CLI hochladen**
 
-<img src="bilder/ablehn.png" width="700" alt="Liste der abgelehnten Transaktionen">
+<img src="bilder/1-upload.gif" width="800" alt="Upload von COBOL und JCL mit der Zowe CLI">
 
-<img src="bilder/tranok.png" width="700" alt="TRANOK endet mit CC 0000">
+**2. Beide Jobs starten: `TRANFEHL` endet mit CC 0004, `TRANOK` mit CC 0000**
+
+<img src="bilder/2-submit.gif" width="800" alt="Jobs TRANFEHL und TRANOK starten">
+
+**3. Grenztest: Limit von K002 um 1 Cent erhöhen**
+
+T004 liegt jetzt genau am Limit und wird angenommen.
+
+<img src="bilder/3-eigener-test.gif" width="800" alt="Grenztest mit geändertem Limit">
 
 ## Vorbild und Unterschied
 
