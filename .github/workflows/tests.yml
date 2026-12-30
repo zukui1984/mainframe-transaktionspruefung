@@ -1,0 +1,23 @@
+name: Tests
+
+# startet bei jeder Aenderung auf GitHub oder von Hand mit "Run workflow"
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Dateien holen
+        uses: actions/checkout@v5
+
+      - name: GnuCOBOL installieren
+        run: sudo apt-get update && sudo apt-get install -y gnucobol3
+
+      - name: Tests ausfuehren
+        run: bash tests/run_tests.sh

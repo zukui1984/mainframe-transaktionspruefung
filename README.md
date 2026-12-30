@@ -2,7 +2,7 @@
 
 Übungsprojekt aus Sicht des **Application Supports**: Ein COBOL-Batchjob endet mit `CC 0004`, weil Transaktionen abgelehnt wurden. Was ist passiert, wer muss informiert werden, und darf der Job neu gestartet werden?
 
-**Technik:** COBOL, JCL, z/OS (IBM Z Xplore), VS Code mit Zowe Explorer
+**Technik:** COBOL, JCL, z/OS (IBM Z Xplore), VS Code mit Zowe Explorer, GnuCOBOL, GitHub Actions
 
 ## Worum geht es?
 
@@ -39,6 +39,7 @@ flowchart LR
 | [`jcl/TRANFEHL.jcl`](jcl/TRANFEHL.jcl) | Job mit fehlerhaften Transaktionen |
 | [`jcl/TRANOK.jcl`](jcl/TRANOK.jcl) | Vergleichslauf ohne Fehler |
 | [`docs/BETRIEB.md`](docs/BETRIEB.md) | Anleitung für den Betrieb, Musterticket und Neustart |
+| [`tests/`](tests) | Vier automatische Testfälle |
 
 ## Ergebnis von `TRANFEHL`
 
@@ -83,6 +84,23 @@ T004 liegt jetzt genau am Limit und wird angenommen.
 
 <img src="bilder/3-eigener-test.gif" width="800" alt="Grenztest mit geändertem Limit">
 
+## Automatische Tests
+
+Bei jeder Änderung übersetzt GitHub Actions das Programm mit GnuCOBOL und prüft vier Fälle. Dafür wird kein Mainframe benötigt. Verglichen werden Return Code, Ausgabe und Ablehnungen.
+
+| Testfall | Was wird geprüft? | Return Code |
+|---|---|---|
+| `ablehnungen` | Gleiche Daten wie `TRANFEHL` | 4 |
+| `alles-ok` | Gleiche Daten wie `TRANOK` | 0 |
+| `grenze-1-cent` | Limit um 1 Cent höher, T004 wird angenommen | 4 |
+| `leere-datei` | Keine Transaktionen vorhanden | 0 |
+
+**Finden die Tests einen Fehler?** Zur Probe wurde im Programm `>` durch `>=` ersetzt. Dann wird eine Zahlung genau am Limit falsch abgelehnt. Drei von vier Tests schlagen fehl.
+
+**Bekannte Grenze:** Eine leere Datei endet mit Return Code 0. Im echten Betrieb kann eine leere Datei aber bedeuten, dass eine Lieferung fehlt. Das müsste der Fachbereich entscheiden.
+
+GnuCOBOL ersetzt den Test auf z/OS nicht. Es findet Fehler in der Programmlogik früher, aber keine Fehler in JCL oder Berechtigungen.
+
 ## Vorbild und Unterschied
 
 Die Regeln stammen aus dem Programm [`CBTRN02C`](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/blob/main/app/cbl/CBTRN02C.cbl) der öffentlichen Demoanwendung AWS CardDemo. Mein Programm ist eine kleine, vereinfachte Version.
@@ -96,4 +114,4 @@ Idee, Code und Texte sind mit Unterstützung von KI entstanden. Die Jobs habe ic
 ## Über mich
 
 Nicky Kosasih, fast sechs Jahre Erfahrung im Application Support.
-Weiteres Projekt: [Fehleranalyse in einem COBOL-Batchjob](https://github.com/zukui1984/mainframe-batch-analyse)
+Weitere Projekte: [Fehleranalyse in einem COBOL-Batchjob](https://github.com/zukui1984/mainframe-batch-analyse) und [Batchjobs automatisch prüfen](https://github.com/zukui1984/mainframe-job-check)
