@@ -1,5 +1,7 @@
 # Mainframe-Praxisprojekt: Transaktionen prüfen und Ablehnungen bearbeiten
 
+[![Tests](https://github.com/zukui1984/mainframe-transaktionspruefung/actions/workflows/tests.yml/badge.svg)](https://github.com/zukui1984/mainframe-transaktionspruefung/actions/workflows/tests.yml)
+
 Übungsprojekt aus Sicht des **Application Supports**: Ein COBOL-Batchjob endet mit `CC 0004`, weil Transaktionen abgelehnt wurden. Was ist passiert, wer muss informiert werden, und darf der Job neu gestartet werden?
 
 **Technik:** COBOL, JCL, z/OS (IBM Z Xplore), VS Code mit Zowe Explorer, GnuCOBOL, GitHub Actions
